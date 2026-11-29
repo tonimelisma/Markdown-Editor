@@ -1,0 +1,59 @@
+#!/bin/sh
+# Tests for script/design-check against throwaway git repositories. Run by script/verify and CI.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+fails=0
+
+repo() {
+  rm -rf "$work/r"
+  mkdir -p "$work/r/script" "$work/r/docs/design" "$work/r/Markdown Editor/Assets.xcassets" "$work/r/Scripts/lib"
+  cp "$here/design-check" "$work/r/script/"
+  for f in "Markdown Editor/Alpha.swift" "Markdown Editor/ImageOne.swift" "Markdown Editor/ImageTwo.swift" \
+    "Markdown Editor/Assets.xcassets/Contents.json" Scripts/run.sh Scripts/lib/common.sh; do
+    echo x >"$work/r/$f"
+  done
+  printf '# A\n\nGOVERNS: `Markdown Editor/Alpha.swift`, `Markdown Editor/Assets.xcassets`, `Scripts`\n\nText.\n' \
+    >"$work/r/docs/design/a.md"
+  printf '# B\nGOVERNS: `Markdown Editor/Image*.swift`\n' >"$work/r/docs/design/b.md"
+  (cd "$work/r" && git init -q -b main && git add -A)
+}
+run() { (cd "$work/r" && script/design-check) >"$work/out" 2>&1; }
+pass() { if run; then echo "ok   $1"; else echo "FAIL $1"; cat "$work/out"; fails=$((fails + 1)); fi; }
+fail() {
+  if run; then echo "FAIL $1 (passed)"; fails=$((fails + 1))
+  elif grep -q -- "$2" "$work/out"; then echo "ok   $1"
+  else echo "FAIL $1 (no '$2')"; cat "$work/out"; fails=$((fails + 1)); fi
+}
+
+repo
+pass "every file governed once, by a path, a directory or a glob"
+
+repo
+echo x >"$work/r/Markdown Editor/Beta.swift"
+fail "an ungoverned source file fails" "Markdown Editor/Beta.swift: governed by no design doc"
+
+repo
+printf '# B\n\nGOVERNS: `Markdown Editor/Image*.swift`, `Scripts/lib/common.sh`\n' >"$work/r/docs/design/b.md"
+fail "a file governed by two docs fails" "Scripts/lib/common.sh: governed by docs/design/a.md, docs/design/b.md"
+
+repo
+printf '# B\n\nGOVERNS: `Markdown Editor/Image*.swift`, `Markdown Editor/Gone.swift`\n' >"$work/r/docs/design/b.md"
+fail "a GOVERNS path that matches nothing fails" "GOVERNS path Markdown Editor/Gone.swift matches no file"
+
+repo
+printf '# B\n\nThis governs `Markdown Editor/Image*.swift`.\n' >"$work/r/docs/design/b.md"
+fail "a doc without GOVERNS under its title fails" "docs/design/b.md: the line under the title"
+
+repo
+printf '# B\n\nGOVERNS: `Markdown Editor/I*.swift`\n' >"$work/r/docs/design/b.md"
+echo x >"$work/r/Markdown Editor/Inner.swift"
+pass "a glob governs every file it matches"
+
+repo
+mkdir -p "$work/r/Markdown Editor/Sub"
+echo x >"$work/r/Markdown Editor/Sub/ImageThree.swift"
+fail "a single-segment glob does not cross directories" "Markdown Editor/Sub/ImageThree.swift: governed by no design doc"
+
+[ "$fails" = 0 ] && echo "design-check tests: ok" || { echo "design-check tests: $fails failed"; exit 1; }

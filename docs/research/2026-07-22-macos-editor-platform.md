@@ -41,7 +41,7 @@ Current Apple behavior reports that documents do not read concurrently by defaul
 write asynchronously unless the subclass opts in. A 2026-07-25 probe confirmed the app inherits
 both serialized defaults. The architecture therefore does not need a mutex-protected second text
 mirror or asynchronous load gate. The app has since opted into asynchronous writes, from a
-snapshot taken at each save, because serialized autosaves stalled typing (architecture.md §9).
+snapshot taken at each save, because serialized autosaves stalled typing (design/document.md §9).
 
 Swift imports `read(from:ofType:)` as `nonisolated`, so the compiler cannot infer the runtime
 executor. Apple's document guide states that Open/Finder loading moves to a background thread when

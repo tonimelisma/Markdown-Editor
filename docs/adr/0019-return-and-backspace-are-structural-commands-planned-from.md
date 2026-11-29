@@ -29,7 +29,7 @@ behaves as on a Mac; a proof for each edit; cost.
 **Decision.** In WYSIWYG, Return is `insertParagraphBreak` and Backspace over a block boundary is
 `joinBlockBackward`. Both are planned from the source structure by `BlockBoundaryPlanner`, and the
 exact next presentation is built from the result. Empty paragraphs, a paragraph's trailing blanks
-and empty list items have a presentation, so the caret has somewhere to go. architecture.md §5 "Return
+and empty list items have a presentation, so the caret has somewhere to go. [editing](../design/editing.md) §5 "Return
 and Backspace at block boundaries" has the rules.
 
 ## Consequences

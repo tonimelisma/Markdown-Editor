@@ -15,7 +15,7 @@ import Testing
 /// // from a failure.
 ///
 /// At `88b7bd3` the fixture's `assets/sample.png` was a 64x64 picture of a blank document page —
-/// visually identical to the "unrelated generic file icon" architecture.md §7 forbids as a missing-
+/// visually identical to the "unrelated generic file icon" docs/design/presentation.md §7 forbids as a missing-
 /// image treatment. A reviewer could not tell whether image resolution had worked, and during the
 /// August review it was initially misread as a defect. The fixture also carried a single-line
 /// fenced block, which hid the COR-27 code-block spacing defect from the same gate.

@@ -34,7 +34,7 @@ prompt or launch cost (vision.md, objectives 4 and 7).
 
 **Decision.** File › Print begins its sheet inside `AppModalSession.aroundAppKitWork`. While that
 runs, the watchdog treats the main thread as waiting in AppKit's own loop, reported only past ten
-seconds, and the latency probe drops the samples it spans. REQ-096, REQ-124 and architecture.md §10
+seconds, and the latency probe drops the samples it spans. REQ-096, REQ-124 and [diagnostics](../design/diagnostics.md) §12
 state it.
 
 ## Consequences

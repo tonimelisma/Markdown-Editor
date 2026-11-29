@@ -32,7 +32,7 @@ reported, as the close hang was, in a private mode; the tour's verdict must not 
 threshold. In a mode that serves the main queue (default, event tracking, modal panel), it reports
 a stall at once, as before. In any other mode it waits, and reports only if the wait outlasts ten
 seconds or the loop returns to a serving mode. The latency probe drops every sample pending across
-such a wait. REQ-096 and architecture.md §10 state it.
+such a wait. REQ-096 and [diagnostics](../design/diagnostics.md) §12 state it.
 
 ## Consequences
 

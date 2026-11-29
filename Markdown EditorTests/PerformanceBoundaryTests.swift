@@ -602,7 +602,7 @@ struct PerformanceBoundaryTests {
         }.isEmpty)
     }
 
-    // Validates: REQ-109; architecture.md §7 — a full rebuild reached from a newer snapshot because
+    // Validates: REQ-109; docs/design/presentation.md §7 — a full rebuild reached from a newer snapshot because
     // applied storage drifted is recorded, never silent. Without the record this path looks
     // exactly like an ordinary first application.
     @Test func driftedStorageOnNewerSnapshotIsRecorded() async throws {

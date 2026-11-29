@@ -37,7 +37,8 @@ The app is pure Swift: SwiftUI with narrow AppKit adapters, and TextKit for both
 - How to work in this repository: [CLAUDE.md](CLAUDE.md).
 - Environments, CI and releases: [docs/development.md](docs/development.md).
 - Product direction: [docs/vision.md](docs/vision.md).
-- Architecture: [docs/architecture.md](docs/architecture.md).
+- Architecture: [docs/architecture.md](docs/architecture.md), with each module's design in
+  [docs/design/](docs/design/).
 
 The one check is `Scripts/check.sh`. Every pull request is built and tested on GitHub's macOS
 runners, and every merge that changes the app is published as a release.

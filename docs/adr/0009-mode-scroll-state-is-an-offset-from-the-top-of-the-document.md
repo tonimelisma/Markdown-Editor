@@ -43,7 +43,7 @@ owns the only conversion, in `scrollOffset(in:)` and `restoreScrollOffset(_:in:)
 
 **Where the chosen option is worse.** It puts a coordinate conversion between the session and
 AppKit, so a future reader of `scrollOffset` must know it is not a clip-bounds origin. That is
-what the architecture.md §12 paragraph and the comment on the helpers are for. The alternative — a
+what the scroll-state paragraph of [native-editors](../design/native-editors.md) and the comment on the helpers are for. The alternative — a
 raw AppKit coordinate whose meaning depends on where AppKit happened to put a view — is the one
 that already cost a defect nobody could see in the state.
 

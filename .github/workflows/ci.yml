@@ -96,6 +96,8 @@ jobs:
           persist-credentials: false
       - name: process-check
         run: script/process-check
+      - name: design-check
+        run: script/design-check && script/design-check-test
       - name: pr-check
         if: github.event_name == 'pull_request'
         run: script/pr-check

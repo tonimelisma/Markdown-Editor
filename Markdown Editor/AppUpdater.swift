@@ -12,8 +12,12 @@ import AppKit
 /// publishes it to GitHub Releases with Sparkle's feed (`Scripts/release.sh`). An installed copy
 /// reads that feed every hour, downloads a newer build in the background, and installs it when the
 /// app quits — `NSDocument` has already autosaved by then. Sparkle accepts a download only when its
-/// EdDSA signature matches `SUPublicEDKey`. That key is derived in CI from a GitHub secret
-/// (`Scripts/sparkle-key.sh`); releases are signed ad hoc unless a certificate is configured, which
+/// EdDSA signature matches `SUPublicEDKey`. The release workflow's first step fetches the key's
+/// seed keylessly from Azure Key Vault: GitHub's OIDC token for the `release` environment is
+/// exchanged at Entra ID for a Key Vault token, and the vault secret is passed, masked, to
+/// `Scripts/release.sh` as `SPARKLE_SEED`. `Scripts/sparkle-key.sh` derives the Ed25519 key from it
+/// (SHA-256 of a fixed label and the seed); the release stamps the public half into the build as
+/// `SUPublicEDKey` and signs the archive with it. Releases are signed ad hoc (ADR 0015), which
 /// Sparkle accepts because the update key, not the signing identity, is what stays the same.
 ///
 /// This is the application's only network access (REQ-030): a request for the feed and, when it

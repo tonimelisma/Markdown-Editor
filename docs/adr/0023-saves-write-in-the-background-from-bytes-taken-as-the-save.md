@@ -32,7 +32,7 @@ cost.
 `save(to:ofType:for:completionHandler:)` takes the bytes on the main actor before AppKit starts and
 keeps them until the next save. On the background thread, `writeSafely` calls
 `unblockUserInteraction()` and `data(ofType:)` returns the bytes.
-architecture.md §9 states the contract.
+[document](../design/document.md) §9 states the contract.
 
 ## Consequences
 

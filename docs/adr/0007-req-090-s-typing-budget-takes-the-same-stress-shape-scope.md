@@ -32,7 +32,7 @@ them as evidence.
 
 **Alternatives.** (A) Scope to non-stress shapes and record bounds — chosen. (B) Optimise typing on
 the stress shapes: the cost is TextKit laying out 18,520 and 24,400 `NSTextBlock`s, so it needs the
-approved one-block-per-table-cell decision reopened (architecture.md §7), which is an architecture
+approved one-block-per-table-cell decision reopened ([presentation](../design/presentation.md) §7), which is an architecture
 change for shapes nobody writes. (C) Leave `Correction` open indefinitely — rots, as before.
 (D) Delete the stress corpora — destroys evidence to make a number go green; rejected outright.
 

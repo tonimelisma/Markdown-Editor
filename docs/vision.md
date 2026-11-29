@@ -102,7 +102,7 @@ The approved default is an editorial-density surface: 15-point body text, approx
 line height, a reading measure no wider than 720 points, at least 28 points of horizontal inset
 and 20 points of vertical inset, and paragraph spacing of approximately 0.7 em. Exact semantic
 tokens and layout behavior are defined in
-[architecture.md](architecture.md#7-typography-and-block-presentation).
+[design/presentation.md](design/presentation.md#7-typography-and-block-presentation).
 
 ## Markdown compatibility
 
