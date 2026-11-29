@@ -9,6 +9,10 @@ ADRs.
 - GitHub's macOS runners do not enforce library validation, so a release-time launch there cannot
   catch an app that dies in dyld on every real Mac; only the static entitlement assertion can.
   Build 202 shipped that way ([ADR 0012](adr/0012-an-ad-hoc-app-needs-the-library-validation-exception-and-a.md)).
+- A test that expects dyld to refuse a linked library makes the process crash, so every gate run
+  on a Mac left a `Probe-*.ips` report and a "quit unexpectedly" dialog. `dlopen` applies the same
+  library validation and returns the refusal as an error; `Scripts/test-adhoc-harden.sh` probes
+  that way and fails if the probe dies by a signal.
 - The first launch shortly after a runner boots stalls on a cold, throttled disk (10 of 10), and
   no later launch does; judge stalls on a warm launch
   ([ADR 0014](adr/0014-a-release-launches-its-bundle-twice-the-first-launch-s-stall.md)).
