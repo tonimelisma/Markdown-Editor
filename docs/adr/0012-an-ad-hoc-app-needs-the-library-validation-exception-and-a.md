@@ -85,8 +85,10 @@ the ones to remember:
   the smoke assertions (64 records, 5 host updates).
 - `Scripts/test-adhoc-harden.sh`, run by the gate: it builds the smallest bundle that can show the
   defect — an ad hoc app, hardened runtime, loading a dylib from its own `Contents/Frameworks` —
-  and requires that bundle to **fail** to launch before `Scripts/adhoc-harden.sh` touches it, and
-  to run after. Mutations turn it red: dropping the exception (the app stays unable to launch) and
+  and requires library validation to **refuse** that dylib before `Scripts/adhoc-harden.sh`
+  touches the bundle, and to accept it after. The probe loads it with `dlopen`, which makes the
+  same check and reports the refusal as an error instead of crashing, so the gate leaves no crash
+  report or dialog on a Mac. Mutations turn it red: dropping the exception (the app stays unable to launch) and
   keeping `get-task-allow`. It also requires the script to refuse an app whose entitlements are
   not the ones Xcode generates, rather than re-sign it with fewer.
 - `Scripts/release.sh` refuses to publish unless the signed bundle carries the exception, does not

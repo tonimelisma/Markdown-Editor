@@ -13,6 +13,13 @@
 # (ADR 0012). Where the control launches, this says so loudly and keeps the
 # assertions that do not depend on enforcement; it never reports a proof it did not make.
 #
+# The probe opens its dylib with dlopen rather than linking it, so a refusal is an error the
+# probe prints and exits on, not a dyld abort. A dyld abort is a crash: ReportCrash writes a
+# Probe-*.ips report and, because the executable sits in an app bundle, shows "Probe quit
+# unexpectedly" on every developer Mac that runs the gate. dlopen applies the same library
+# validation check to the same file, so the refusal proved is the same one; the test fails if the
+# probe ever dies by a signal, so it cannot quietly start crashing again.
+#
 # macOS only (codesign, dyld). Scripts/check.sh runs it in the macOS section.
 set -uo pipefail
 
@@ -31,14 +38,21 @@ cat > "$work/lib.c" <<'C'
 int probe_value(void) { return 7; }
 C
 cat > "$work/main.c" <<'C'
+#include <dlfcn.h>
 #include <stdio.h>
-int probe_value(void);
-int main(void) { printf("probe %d\n", probe_value()); return 0; }
+int main(void) {
+    void *lib = dlopen("@rpath/libprobe.dylib", RTLD_NOW);
+    if (!lib) { printf("refused: %s\n", dlerror()); return 2; }
+    int (*probe_value)(void) = (int (*)(void))dlsym(lib, "probe_value");
+    if (!probe_value) { printf("no symbol: %s\n", dlerror()); return 3; }
+    printf("probe %d\n", probe_value());
+    return 0;
+}
 C
 clang -dynamiclib -o "$app/Contents/Frameworks/libprobe.dylib" \
     -install_name "@rpath/libprobe.dylib" "$work/lib.c" 2>"$work/clang.log" || {
     echo "SKIP test-adhoc-harden: clang could not build the probe dylib"; sed -n 1,5p "$work/clang.log"; exit 0; }
-clang -o "$app/Contents/MacOS/Probe" "$work/main.c" "$app/Contents/Frameworks/libprobe.dylib" \
+clang -o "$app/Contents/MacOS/Probe" "$work/main.c" \
     -Wl,-rpath,@executable_path/../Frameworks 2>>"$work/clang.log" || {
     echo "SKIP test-adhoc-harden: clang could not build the probe executable"; sed -n 1,5p "$work/clang.log"; exit 0; }
 
@@ -59,11 +73,19 @@ codesign --force --sign - --options runtime --timestamp=none "$app/Contents/Fram
 codesign --force --sign - --options runtime --timestamp=none --entitlements "$work/entitlements.plist" "$app" >/dev/null 2>&1 \
     || fail "codesign could not sign the probe app"
 
-run_probe() { "$app/Contents/MacOS/Probe" 2>&1; }
+# Runs the probe's executable directly (never through LaunchServices) and fails the test if it
+# died by a signal: a crash means ReportCrash wrote a report and may have shown a dialog.
+# Sets probe_out.
+run_probe() {
+    local status
+    probe_out="$("$app/Contents/MacOS/Probe" 2>&1)"
+    status=$?
+    (( status < 128 )) || fail "the probe crashed (exit $status) instead of reporting: $probe_out"
+}
 
 # Control: where library validation is enforced, it must refuse the app's own dylib.
 enforced=1
-before="$(run_probe)"
+run_probe; before="$probe_out"
 if [[ "$before" == "probe 7" ]]; then
     enforced=0
     echo "test-adhoc-harden: this host does not enforce library validation — the control launched."
@@ -75,7 +97,7 @@ fi
 
 # Treatment: the script under test, and nothing else.
 "$repo_root/Scripts/adhoc-harden.sh" "$app" >/dev/null || fail "adhoc-harden.sh refused the probe app"
-after="$(run_probe)"
+run_probe; after="$probe_out"
 [[ "$after" == "probe 7" ]] || fail "after hardening the app still did not run: $after"
 if (( enforced )) && [[ "$before" == "$after" ]]; then
     fail "hardening changed nothing on a host that enforces library validation"
