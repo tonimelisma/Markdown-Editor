@@ -15,7 +15,7 @@
 ## Question
 
 `vision.md` fixes WYSIWYG typography at an approved default (15-pt system body, ~1.35× line
-height). `architecture.md` §7 makes that default a proven constant. Neither document says whether a
+height). `../design/presentation.md` §7 makes that default a proven constant. Neither document says whether a
 user who needs larger text has any route to get it. iOS/iPadOS Dynamic Type is the platform's
 answer to that question there; does an AppKit equivalent exist for a custom `NSTextView`-based
 editor on macOS 27?

@@ -1,8 +1,17 @@
 # Docs
 
 - [Requirements](requirements.md): what the app does today, each requirement with its tests.
-- [Architecture](architecture.md): how it is built — drivers, state ownership, runtime contracts,
-  and the `ARC-###` invariants with their proofs.
+- [Architecture](architecture.md): the system overview — drivers, system shape, state ownership,
+  quality scenarios, the `ARC-###` invariants with their proofs, and the glossary.
+- [Design docs](design/): one per module, each starting with the `GOVERNS:` paths it owns
+  (`script/design-check`):
+  [document](design/document.md), [parsing](design/parsing.md),
+  [projection](design/projection.md), [editing](design/editing.md),
+  [native editors](design/native-editors.md), [source editor](design/source-editor.md),
+  [presentation](design/presentation.md), [commands](design/commands.md),
+  [image placement](design/image-placement.md), [diagnostics](design/diagnostics.md),
+  [app shell](design/app-shell.md), [verification](design/verification.md),
+  [release](design/release.md).
 - [Decisions](adr/): one ADR per decision that shapes the code, superseded ones kept
   ([template](adr/0000-template.md)).
 - [Lessons](lessons.md): rules learned the hard way, and problems still open.

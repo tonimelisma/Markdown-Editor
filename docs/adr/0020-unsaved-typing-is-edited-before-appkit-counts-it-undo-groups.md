@@ -33,7 +33,7 @@ a Mac document does (Edited, the close prompt, undo to the saved point); cost.
 **Decision.** A document is edited when AppKit says so, or while a typing undo group holds edits.
 The typing group is ended at the entry of Save, Save As and a close's review (`canClose`, which
 ⌘W, the close button and Quit all reach), each of which then starts a main-queue turn later. The
-close itself and load drop it without ending it. architecture.md §10 states both rules.
+close itself and load drop it without ending it. [document](../design/document.md) §10 states both rules.
 
 Quit was added after tour 46011070302: quitting 0.7 s after typing reached the review with the
 group open, the review's sheet ended it inside AppKit's activity, and the app hung as the close

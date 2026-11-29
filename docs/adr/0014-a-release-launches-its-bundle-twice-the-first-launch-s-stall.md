@@ -35,7 +35,7 @@ parse of the same revision. It was seen once in about 40 launches. It is an appl
 and a release that hits it is still refused. It was two defects, both fixed the same day. The
 check compared snapshot IDs, which always differ, so it fired on any second snapshot of a
 revision, including after every WYSIWYG keystroke, where it also dropped the caret. And every
-semantic edit's revision was parsed twice (`PresentationRecoveryTests`; architecture.md §7).
+semantic edit's revision was parsed twice (`PresentationRecoveryTests`; [presentation](../design/presentation.md) §7).
 
 ## Decision drivers
 

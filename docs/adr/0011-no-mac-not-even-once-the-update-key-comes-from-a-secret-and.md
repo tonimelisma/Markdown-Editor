@@ -36,9 +36,9 @@ latchkey and Otos both export their certificate and update key
 from the Mac's keychain, and Otos repeats that yearly, so copying them was wrong here.
 
 - The EdDSA update key is derived on GitHub's runner from one secret, `SPARKLE_SEED`, a random
-  password (`Scripts/sparkle-key.sh`). It was first a GitHub environment secret; its master copy is
-  now an Azure Key Vault, which the release job reads keylessly through OIDC
-  (`docs/development.md`).
+  password (`Scripts/sparkle-key.sh`). Its master copy is the Azure Key Vault secret
+  `markdown-editor-sparkle-seed`, which the release job reads keylessly through GitHub's OIDC token;
+  there is no GitHub secret (`docs/development.md`). It was first a GitHub environment secret.
 - The build is signed ad hoc unless an optional `CERTIFICATE_P12` is set.
 - `Scripts/release-setup.sh` is deleted.
 

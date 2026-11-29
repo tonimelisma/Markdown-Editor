@@ -152,7 +152,8 @@ Plans live in the pull request's Definition of Ready, or for several increments 
 tracking issue with a checklist, never in files. A plan is tidying, never evidence: delivery
 evidence is one thing only, observed gate output, quoted
 ([ADR 0004](adr/0004-the-planning-apparatus-was-reduced.md)). Plans implement the current
-architecture in [architecture.md](architecture.md); they do not redefine it.
+architecture in [architecture.md](architecture.md) and the [design docs](design/); they do not
+redefine it.
 
 ### What a plan must answer
 

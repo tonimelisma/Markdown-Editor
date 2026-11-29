@@ -33,7 +33,7 @@ struct AttributedPresentationTests {
     //
     // Fenced content carried the same `.code` style tag as an inline span, so the inline run
     // background was drawn inside the block's own `NSTextBlock` container — the darker band
-    // visible in the REQ-104 capture at 88b7bd3. architecture.md §7 states these are distinct
+    // visible in the REQ-104 capture at 88b7bd3. docs/design/presentation.md §7 states these are distinct
     // treatments; `codeBlockIsPaddedAdaptiveContainer` asserted the container exists and never
     // that the run background is absent.
     @Test func fencedCodeCarriesNoInlineRunBackground() throws {

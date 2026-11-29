@@ -17,7 +17,7 @@
   luminance formula is written out in the test rather than shared with production, so the two are
   independent.
 - **Refresh triggers:** any change to `EditorColorCatalog`, to the approved typography in
-  `architecture.md` §7, or a macOS release that redefines a system colour.
+  `../design/presentation.md` §7, or a macOS release that redefines a system colour.
 
 ## What was found
 

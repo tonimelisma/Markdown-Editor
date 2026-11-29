@@ -287,7 +287,7 @@ struct DiagnosticLogTests {
 
         // Produced outside the EditorTraceEvent mapping: the log's own lifecycle events, plus
         // mainActorStall, which the app delegate's watchdog records directly through
-        // DiagnosticLog (COR-12; documented in architecture.md §11) since it observes a
+        // DiagnosticLog (COR-12; documented in docs/design/diagnostics.md §12) since it observes a
         // process-level condition with no document or EditorTraceSink in scope.
         let logOwned: Set<DiagnosticEventName> = [
             .runStart, .runEnd, .repeated, .sizeLimitReached, .mainActorStall

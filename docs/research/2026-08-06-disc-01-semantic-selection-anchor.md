@@ -89,7 +89,7 @@ Reproducible method: throwaway Swift scripts in `/tmp` (`DISC01_POC.swift`, `DIS
 - Block identification from `PresentationSnapshot.blocks` + caret location is total for non-table blocks and does not require `ARC-007` exact inverse. This is the minimal weaker rule direction (1) needs.
 - Anchor `(blockID or blockIndex, offsetInBlockContent)` is stable across the small-set of line-reshaping rewrites (heading, list, quote, code fence) because those rewrites preserve the block's content prefix up to the chrome. `Reference: MarkdownSourceIndex`, `PresentationBlock`, `MarkdownNodeID`.
 - Table remains the exception: `TableCellEditPlanner` must keep exact coordinate mapping; scoping `ARC-009` must therefore be *scoped*, not removed.
-- `architecture.md §6` tables currently carry `projectionRange` per cell; an anchor for tables would be `(tableID, row, column, offset)`, distinct from plain blocks.
+- `design/projection.md §6` tables currently carry `projectionRange` per cell; an anchor for tables would be `(tableID, row, column, offset)`, distinct from plain blocks.
 
 ## Open product/engineering questions (require explicit approval before spec)
 

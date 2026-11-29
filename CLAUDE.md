@@ -67,9 +67,10 @@ macOS 27 only.
 
 An implementation plan cannot redefine architecture. Changing an `ARC-###` invariant needs a
 reproduced counterexample or a new constraint, real API evidence where behavior is not documented,
-an ADR written by the §7 method, an atomic update to `docs/architecture.md` and the affected
-requirements, a test that discriminates the new contract, and deletion of the displaced path in
-the same change. No supersession documents, no indefinite migrations, no compatibility layers.
+an ADR written by the §7 method, an atomic update to `docs/architecture.md` or the design doc that
+governs the code, and to the affected requirements, a test that discriminates the new contract, and
+deletion of the displaced path in the same change. No supersession documents, no indefinite
+migrations, no compatibility layers.
 
 ### §7 Deciding
 
@@ -176,7 +177,7 @@ AppKit components directly is fine. Three passive exceptions, and one instrument
 ## Commands
 
 ```bash
-script/verify                 # everything CI checks: process-check, then Scripts/check.sh
+script/verify                 # everything CI checks: process-check, design-check, then Scripts/check.sh
 Scripts/check.sh              # the gate: build, test, smoke (PASS 0 / FAILED 1 / INCOMPLETE 3)
 Scripts/check.sh --no-smoke   # build and test only
 xcodebuild test -project "Markdown Editor.xcodeproj" -scheme "Markdown Editor" \
@@ -184,6 +185,7 @@ xcodebuild test -project "Markdown Editor.xcodeproj" -scheme "Markdown Editor" \
 Scripts/smoke-screenshot.sh   # one window screenshot after a visual change
 npx --yes markdownlint-cli2@0.24.2  # lints CLAUDE.md, README.md and docs/ (check.sh runs it)
 script/process-check          # requirements, Validates tags and doc links agree
+script/design-check           # every source file is governed by exactly one docs/design doc
 script/stage start | pre-merge <PR> | post-merge <PR>
 ```
 
@@ -242,8 +244,14 @@ or procedure that needs a Mac is a defect.
 - `docs/index.md` maps every doc. Requirements live in `docs/requirements.md`: stable IDs, one
   EARS sentence each, current behavior only, each `[verified]` by a test tagged
   `Validates: <ID>` or `unverified: <why>`. Future work lives in GitHub issues, not in docs.
-- `docs/architecture.md` says how the code is built and why, with its `ARC-###` invariants;
-  `docs/adr/NNNN-title.md` records each decision (superseded, never deleted); `docs/lessons.md`
+- `docs/architecture.md` is the system overview: drivers, system shape, state ownership,
+  quality scenarios, the `ARC-###` invariants and the glossary. Each module's design is a
+  `docs/design/<module>.md` whose first line under the title is `GOVERNS: <paths>`, the source
+  paths it owns; `script/design-check` (run by `script/verify` and CI, tested by
+  `script/design-check-test`) fails unless every file under `Markdown Editor/` and `Scripts/` is
+  governed by exactly one design doc. A new source file joins a design doc's `GOVERNS` line in the
+  same PR.
+- `docs/adr/NNNN-title.md` records each decision (superseded, never deleted); `docs/lessons.md`
   holds rules learned and open problems, and is pruned when they are resolved.
 - `docs/vision.md` is product direction and its objective ordering; `docs/roadmap.md` the delivery
   history; `docs/development.md` environments, CI, releases and setup; `docs/research/` dated
