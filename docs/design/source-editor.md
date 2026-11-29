@@ -7,7 +7,9 @@ incremental lexical highlighter styles it: `SourceLineIndex` holds a snapshot's 
 boundaries, `IncrementalSourceHighlighter` carries a closed `SourceLexState` from the first
 invalidated line until state and tokens stabilize, and only changed line ranges receive
 attributes. Lexing runs off-main, is revision and cancellation guarded, and never changes
-source, selection, undo or scroll.
+source, selection, undo or scroll. Fence and multiline-strikethrough state propagate only until the
+cached tail is lexically stable, so an ordinary edit never tokenizes the whole source (COR-72);
+the initial cache seeding batches the line-local rules under one `MarkdownHighlighter` actor hop.
 
 ## Line-oriented highlighting
 

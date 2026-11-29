@@ -93,7 +93,7 @@ Rules:
 
 Each module's design lives in its own doc under [design/](design/). Its first line under the title,
 `GOVERNS:`, lists the source paths it owns; `script/design-check` fails unless every file under
-`Markdown Editor/` and `Scripts/` is governed by exactly one design doc. Section numbers §4–§12 are
+`Markdown Editor/`, `Scripts/` and `script/` is governed by exactly one design doc. Section numbers §4–§12 are
 kept inside the doc that holds them.
 
 | Design doc | Sections | What it owns |
@@ -111,6 +111,7 @@ kept inside the doc that holds them.
 | [App shell and updates](design/app-shell.md) | | the app, its delegate, `Info.plist`, `AppUpdater` |
 | [Process-level verification](design/verification.md) | | the gate, smoke run, screenshots, leak run, agent drive |
 | [Release](design/release.md) | | building, signing and publishing an update |
+| [Process tooling](design/process.md) | | `script/`: verify, process-check, design-check, pr-check, stage, branch-cleanup |
 
 ## 13. Quality scenarios
 
@@ -225,15 +226,9 @@ supersession documents. The working tree states current truth; Git records histo
 - Full projection compilation is fast enough off-main but not an acceptable dependency between
   consecutive keystrokes. Complete attributed-storage replacement is likewise forbidden on the
   ordinary local-edit path.
-- Ordinary WYSIWYG planning still reaches a synchronous full-document parse/compile route before
-  the pure kernel reduction. COR-70 creates the transaction seam and preserves the originating
-  intent through that plan; COR-71 then replaces the full-document work with a bounded local
-  transition plus identity-checked asynchronous authority.
-- Source highlighting uses a cached UTF-16 line index and per-line lexical state. COR-72 propagates
-  fence and multiline-strikethrough state only until the cached tail is lexically stable; the
-  production route never performs whole-source tokenization for an ordinary edit. Initial cache
-  seeding batches line-local Markdown rules under one `MarkdownHighlighter` actor hop, while
-  ordinary edits still lex only invalidated lines.
+- An edit the local transition cannot prove (one touching a run or block boundary, a mixed,
+  cross-cell or ambiguous selection) takes the semantic route, which parses; that route bounds the
+  worst-case latency of a keystroke ([editing](design/editing.md), §5).
 - Native `NSTextTable` currently keeps the WYSIWYG editor on the TextKit 1 compatibility path. A
   TextKit 2 migration requires a separate table, attachment, selection, IME, and performance POC.
 - Dense semantic typography makes patch boundaries more demanding: a local source edit can change
@@ -243,20 +238,18 @@ supersession documents. The working tree states current truth; Git records histo
   identity-pinned rollback remain mandatory.
 - Display cache identity must be established before bulk I/O. Full SHA-256 is correct for exact-copy
   asset collision naming but not as a display-cache lookup precondition; sampled digests and MD5 are
-  not correctness identities. COR-73 creates the single display owner.
-- COR-69 is current architecture: one explicit sendable intent identity is retained through parser,
-  presentation, actor, task, and GCD boundaries; presentation leases defer terminal ledger closure
-  until downstream work finishes; late or cancelled work is typed and durably emitted; frame
-  acknowledgements are generation-safe; and the benchmark matrix and provenance-bound baseline are
-  structurally and operationally verified. The cited tests were observed passing before ARC-026 and
-  REQ-123/125/128 were promoted to current truth.
+  not correctness identities. `ImageDisplayService` is the single display owner.
+- The frame observer keeps the deprecated `NSScreen.displayLink(target:selector:)`: its replacement
+  runs its callback on the thread that scheduled it, which for the main run loop is the main
+  thread, so it would be blind to the main-actor hitches it exists to measure
+  ([diagnostics](design/diagnostics.md)). Its deprecation warnings are expected until AppKit offers
+  an off-main display-cadence source.
 - macOS's Accessibility ▸ Display ▸ Text Size preference has no documented, observable third-party
-  API (`docs/research/2026-08-11-disc-08-macos-text-scaling.md`); the approved fixed typography default
-  ([§7](design/presentation.md)) has no platform-provided route to user scaling. REQ-140 therefore remains `Deferred` rather
-  than pretending structural absence is a delivered feature. Any future animation or translucent view must gate on
-  `NSWorkspace.shared.accessibilityDisplayShouldReduceMotion` /
-  `...ShouldReduceTransparency`; COR-81 makes that policy executable and closes the semantic,
-  keyboard, contrast, and display-preference matrices together.
+  API (`docs/research/2026-08-11-disc-08-macos-text-scaling.md`), so the fixed typography default
+  ([§7](design/presentation.md)) has no platform route to user scaling; REQ-140 records that no
+  unverifiable text-scaling API is adopted. Any future animation or translucent view must pair a
+  Reduce Motion / Reduce Transparency accommodation (REQ-141, checked by
+  `motionAndTranslucencyRequirePairedAccommodations`).
 
 ## 17. Glossary
 

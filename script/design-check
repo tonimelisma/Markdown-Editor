@@ -6,7 +6,8 @@
    itself and, when it is a directory, everything under it; in a glob `*` and `?` stay inside one
    path segment and `**` crosses segments.
 2. Every GOVERNS entry matches at least one file in the repository.
-3. Every file under `Markdown Editor/` and `Scripts/` is governed by exactly one design doc.
+3. Every file under `Markdown Editor/`, `Scripts/` and `script/` is governed by exactly one design
+   doc.
 
 Run from anywhere inside the repository; exits 1 and lists every problem when a check fails.
 Tested by script/design-check-test.
@@ -16,7 +17,7 @@ import re
 import subprocess
 import sys
 
-GOVERNED_ROOTS = ("Markdown Editor/", "Scripts/")
+GOVERNED_ROOTS = ("Markdown Editor/", "Scripts/", "script/")
 
 
 def glob_regex(pattern):
