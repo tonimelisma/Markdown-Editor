@@ -147,9 +147,9 @@ jobs:
         continue-on-error: true
         env:
           SMOKE_SCREENSHOT_OUT: ${{ runner.temp }}/screenshot/smoke-screenshot.png
-          # The smoke step's build folder (Scripts/check.sh): its app is already built, so this
-          # build is a no-op instead of a second full one (about 50 s of the five-minute budget).
-          SMOKE_DERIVED_DATA: .build/check/smoke
+          # The bundle Scripts/check.sh built and smoked, launched as it stands: neither a second
+          # build (about 50 s of the five-minute budget) nor a no-op one (about 15 s).
+          SMOKE_APP: .build/check/smoke-app/Markdown Editor.app
         run: |
           mkdir -p "$(dirname "$SMOKE_SCREENSHOT_OUT")"
           Scripts/smoke-screenshot.sh

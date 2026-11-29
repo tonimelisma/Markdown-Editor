@@ -34,7 +34,7 @@
 #    The window was found but its surface could not be read — normally the window disappearing
 #    mid-capture (same root cause as 1). The capture retries while the process is alive.
 #
-# Environment overrides: SMOKE_DERIVED_DATA, SMOKE_SCREENSHOT_OUT, SMOKE_EXIT_SECONDS,
+# Environment overrides: SMOKE_APP, SMOKE_DERIVED_DATA, SMOKE_SCREENSHOT_OUT, SMOKE_EXIT_SECONDS,
 # SMOKE_HOST_UPDATE_THRESHOLD.
 #
 # Not -e: the polling loops below check exit conditions explicitly rather than aborting on the
@@ -69,11 +69,19 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "smoke-screenshot: building (Debug, derivedDataPath=$derived)…"
-source "$repo_root/Scripts/lib/build-settings.sh"
-xcodebuild -project "Markdown Editor.xcodeproj" -scheme "Markdown Editor" \
-    -configuration Debug -derivedDataPath "$derived" "${verification_build_settings[@]}" build >/dev/null || {
-        echo "smoke-screenshot: build failed" >&2; exit 1; }
+# SMOKE_APP names a bundle that already exists, launched as it stands instead of built: CI passes
+# the one Scripts/check.sh built and smoked, where even a build with nothing to do cost about 15 s.
+if [[ -n "${SMOKE_APP:-}" ]]; then
+    app="$SMOKE_APP"
+    echo "smoke-screenshot: launching the given bundle, unbuilt: $app"
+else
+    echo "smoke-screenshot: building (Debug, derivedDataPath=$derived)…"
+    source "$repo_root/Scripts/lib/build-settings.sh"
+    xcodebuild -project "Markdown Editor.xcodeproj" -scheme "Markdown Editor" \
+        -configuration Debug -derivedDataPath "$derived" "${verification_build_settings[@]}" build >/dev/null || {
+            echo "smoke-screenshot: build failed" >&2; exit 1; }
+    app="$derived/Build/Products/Debug/Markdown Editor.app"
+fi
 
 # Pre-compiled once: `swift find-window-id.swift` (script mode) recompiles on every invocation
 # (~1.5s), too slow to poll inside the app's brief settle window. The compiled binary runs in
@@ -81,7 +89,6 @@ xcodebuild -project "Markdown Editor.xcodeproj" -scheme "Markdown Editor" \
 swiftc -O "$repo_root/Scripts/find-window-id.swift" -o "$tools_dir/find-window-id" >/dev/null || {
     echo "smoke-screenshot: failed to compile find-window-id.swift" >&2; exit 1; }
 
-app="$derived/Build/Products/Debug/Markdown Editor.app"
 binary="$app/Contents/MacOS/Markdown Editor"
 # Autosave-in-place (REQ-005) means a launched app can write to whatever it opens, so the
 # verifier works on a throwaway copy of the fixture tree rather than the repository's own files.
