@@ -248,7 +248,7 @@ or procedure that needs a Mac is a defect.
   quality scenarios, the `ARC-###` invariants and the glossary. Each module's design is a
   `docs/design/<module>.md` whose first line under the title is `GOVERNS: <paths>`, the source
   paths it owns; `script/design-check` (run by `script/verify` and CI, tested by
-  `script/design-check-test`) fails unless every file under `Markdown Editor/` and `Scripts/` is
+  `script/design-check-test`) fails unless every file under `Markdown Editor/`, `Scripts/` and `script/` is
   governed by exactly one design doc. A new source file joins a design doc's `GOVERNS` line in the
   same PR.
 - `docs/adr/NNNN-title.md` records each decision (superseded, never deleted); `docs/lessons.md`

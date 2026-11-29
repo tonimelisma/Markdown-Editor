@@ -14,7 +14,7 @@ repo() {
     "Markdown Editor/Assets.xcassets/Contents.json" Scripts/run.sh Scripts/lib/common.sh; do
     echo x >"$work/r/$f"
   done
-  printf '# A\n\nGOVERNS: `Markdown Editor/Alpha.swift`, `Markdown Editor/Assets.xcassets`, `Scripts`\n\nText.\n' \
+  printf '# A\n\nGOVERNS: `Markdown Editor/Alpha.swift`, `Markdown Editor/Assets.xcassets`, `Scripts`, `script`\n\nText.\n' \
     >"$work/r/docs/design/a.md"
   printf '# B\nGOVERNS: `Markdown Editor/Image*.swift`\n' >"$work/r/docs/design/b.md"
   (cd "$work/r" && git init -q -b main && git add -A)
@@ -33,6 +33,10 @@ pass "every file governed once, by a path, a directory or a glob"
 repo
 echo x >"$work/r/Markdown Editor/Beta.swift"
 fail "an ungoverned source file fails" "Markdown Editor/Beta.swift: governed by no design doc"
+
+repo
+printf '# A\n\nGOVERNS: `Markdown Editor/Alpha.swift`, `Markdown Editor/Assets.xcassets`, `Scripts`\n' >"$work/r/docs/design/a.md"
+fail "an ungoverned process script fails" "script/design-check: governed by no design doc"
 
 repo
 printf '# B\n\nGOVERNS: `Markdown Editor/Image*.swift`, `Scripts/lib/common.sh`\n' >"$work/r/docs/design/b.md"
