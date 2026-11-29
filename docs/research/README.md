@@ -19,6 +19,9 @@ the document is refreshed in full or deleted. Warning banners do not make stale 
 
 Current evidence:
 
+- [2026-11-28-first-window-on-a-mac.md](2026-11-28-first-window-on-a-mac.md): what opening the
+  first and later windows costs on a Mac, against the runner's numbers. Refresh when how a window
+  is built changes, on a new macOS, or on a report of a slow window.
 - [2026-11-26-cloud-first-development.md](2026-11-26-cloud-first-development.md): cloud
   sessions, GitHub's macOS runners, CLAUDE.md guidance, Sparkle releases, and what latchkey and
   Otos do. Refresh when Sparkle, the `xcode-27` image or the cloud environment changes, or when

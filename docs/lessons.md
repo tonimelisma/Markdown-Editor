@@ -27,6 +27,5 @@ ADRs.
 
 ## Open problems
 
-- The first window's cost has never been measured on a real Mac (#111).
 - CI against the five-minute budget with a warm cache, and Mac runners that are never assigned
   (#112).
