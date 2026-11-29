@@ -54,6 +54,30 @@ fi
 
 if (( has_xcode )); then
     printf '%s\n' '── build and test'
+    # The app is built once, with `build`, and that bundle is set aside for the smoke run and CI's
+    # window screenshot. `test` then only adds the test bundle: it builds into the same folder and
+    # embeds the tests into the app's PlugIns, which is why the smoke run does not launch the
+    # test host. A second build of the app in its own folder, as the smoke run had, cost about
+    # 45 s of CI's five-minute budget (CI 46124405523) even with every compile a cache hit.
+    smoke_app="$derived/smoke-app/Markdown Editor.app"
+    rm -rf "$derived/smoke-app"
+    build_started_at=$(date +%s)
+    xcodebuild build \
+        -project "Markdown Editor.xcodeproj" \
+        -scheme "Markdown Editor" \
+        -configuration Debug \
+        -destination 'platform=macOS' \
+        -derivedDataPath "$derived" \
+        "${verification_build_settings[@]}" \
+        >"$derived/build.log" 2>&1
+    if (( $? != 0 )); then
+        failures=$((failures + 1))
+        grep -aE "error:" "$derived/build.log" | head -30 >&2
+    else
+        mkdir -p "$(dirname "$smoke_app")"
+        ditto "$derived/Build/Products/Debug/Markdown Editor.app" "$smoke_app"
+    fi
+    test_started_at=$(date +%s)
     results="$derived/tests.xcresult"
     rm -rf "$results"
     xcodebuild test \
@@ -97,6 +121,8 @@ for root in json.load(sys.stdin).get("testNodes", []):
     printf 'tests: ~%s passed, %s failed\n' \
         "$(grep -acE 'Test case .* passed' "$log" 2>/dev/null || true)" \
         "$(grep -acE 'Test case .* failed' "$log" 2>/dev/null || true)"
+    # What the budget below is spent on, so a slow run says which half grew.
+    printf 'build: %ds, test: %ds\n' $((test_started_at - build_started_at)) $(( $(date +%s) - test_started_at ))
 fi
 
 if (( run_smoke )); then
@@ -149,7 +175,10 @@ if (( run_smoke )); then
         # The run's own diagnostics (JSON Lines) are kept beside the log, so a failed smoke run says
         # what it recorded (a stall's duration and moment), not only that it failed.
         rm -rf "$derived/smoke-records"
-        if ! SMOKE_DERIVED_DATA="$derived/smoke" SMOKE_LOG_COPY_DIR="$derived/smoke-records" \
+        if [[ ! -d "$smoke_app" ]]; then
+            failures=$((failures + 1))
+            echo "smoke: not run, the app did not build" >&2
+        elif ! SMOKE_APP="$smoke_app" SMOKE_LOG_COPY_DIR="$derived/smoke-records" \
             ./Scripts/smoke-test.sh >"$derived/smoke.log" 2>&1; then
             failures=$((failures + 1))
             tail -30 "$derived/smoke.log" >&2

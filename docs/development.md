@@ -37,6 +37,9 @@ push to `main`, weekly on Tuesdays at 06:23 UTC on `main`, and by hand.
 
 The macOS job restores Xcode's compilation cache and the Swift packages from `main`'s newest
 run, and only a push to `main` saves them. A failed run uploads `check-logs-<run id>-<attempt>`.
+`Scripts/check.sh` builds the app once: the smoke run and the window screenshot launch that same
+bundle (`SMOKE_APP`), and `xcodebuild test` adds only the test bundle. It prints `build:` and
+`test:` seconds beside its `duration:`, so a run over the five-minute budget says which part grew.
 
 More workflows serve CI without gating anything:
 
