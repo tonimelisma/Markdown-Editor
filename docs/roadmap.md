@@ -102,8 +102,9 @@ closes REQ-033. v1.0.0 could not start, because an ad hoc build cannot load its 
 launches its exact bundle twice before publishing, and its feed, archive signature (with a
 tampered-copy control), update key and entitlements are checked from the public download URLs.
 
-Open work lives in issues: the five-minute budget with a warm cache (#112) and the first
-window's cost on a real Mac (#111).
+Open work lives in issues: the five-minute budget with a warm cache (#112). On a Mac, a first
+window is on screen in about 0.2 s and a later one in under 0.1 s, with nothing worth doing
+([research](research/2026-11-28-first-window-on-a-mac.md)).
 
 Known and accepted:
 
