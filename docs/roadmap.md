@@ -102,9 +102,12 @@ closes REQ-033. v1.0.0 could not start, because an ad hoc build cannot load its 
 launches its exact bundle twice before publishing, and its feed, archive signature (with a
 tampered-copy control), update key and entitlements are checked from the public download URLs.
 
-Open work lives in issues: the five-minute budget with a warm cache (#112). On a Mac, a first
-window is on screen in about 0.2 s and a later one in under 0.1 s, with nothing worth doing
-([research](research/2026-11-28-first-window-on-a-mac.md)).
+CI reports within the five-minute budget with a warm cache. It did not while the smoke run built
+the app a second time and the screenshot step built it again: 5m45s and 6m21s from a push to `main`
+to `CI gate` (CI 46124405523, 46022390011), 5m22s and 6m06s on pull requests (46027036971,
+46021355591). With the app built once, a pull request took 4m04s (46212935791), `check.sh` 2m43s
+of it. On a Mac, a first window is on screen in about 0.2 s and a later one in under 0.1 s, with
+nothing worth doing ([research](research/2026-11-28-first-window-on-a-mac.md)).
 
 Known and accepted:
 
@@ -129,7 +132,7 @@ Known and accepted:
   `xcode-27` runner and was dropped (CI 45860219913, Release 45866221874 attempt 1), while
   pull-request jobs started within a minute. Both ended after exactly 15 minutes with no runner and
   no steps: GitHub never assigned one. A workflow that re-ran such runs never re-ran one and was
-  deleted; a dropped run is re-run by hand, and its 15 minutes count against the budget (#112).
+  deleted; a dropped run is re-run by hand, and its 15 minutes count against the budget.
 
 ## Later — post-MVP backlog
 

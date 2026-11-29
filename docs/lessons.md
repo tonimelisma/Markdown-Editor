@@ -27,5 +27,5 @@ ADRs.
 
 ## Open problems
 
-- CI against the five-minute budget with a warm cache, and Mac runners that are never assigned
-  (#112).
+- None open. Mac runners that GitHub never assigns are known and accepted
+  ([roadmap](roadmap.md)).
