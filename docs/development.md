@@ -11,8 +11,9 @@ which is done in a browser and never needs a Mac. The rules for a session are in
 | --- | --- | --- | --- |
 | Started by | claude.ai/code, the phone, `claude --cloud` | Claude Code on any Mac with Xcode 27 | a push, a pull request, a merge |
 | Machine | Ubuntu VM, no Xcode | the Mac | `ubuntu-24.04` and `xcode-27` (macOS 27, Xcode 27) |
-| `Scripts/check.sh` | portable steps → `INCOMPLETE` (exit 3) | everything → `PASS`/`FAILED` | both, as two jobs |
-| Verifies a change by | CI's macOS job | its own run (CI repeats it) | — |
+| Runs locally | touched tests without Xcode, fast lint | touched tests (one suite), fast lint | — |
+| `Scripts/check.sh` | in CI only | in CI only | portable steps and the full run, as two jobs |
+| Verifies a change by | CI's macOS job | CI's macOS job | — |
 
 The repository's `.claude/settings.json` runs `Scripts/cloud-setup.sh` at session start. In the
 cloud it makes sure `python3` and `npx` exist. In every session it prints one line naming the
@@ -26,17 +27,23 @@ a clean tree and a pushed branch. The Desktop app's **Open in** sends a local se
 
 | Job | Runner | What it does |
 | --- | --- | --- |
+| `Already tested?` | Linux | `script/ci-tested-tree`: whether this exact tree (on a pull request, GitHub's merge commit) already passed a run whose macOS job passed. If so, the portable and macOS jobs skip ([ADR 0030](adr/0030-ci-tests-each-tree-once.md)). Weekly and manual runs never skip |
 | `Does it need macOS?` | Linux | A diff confined to `docs/`, top-level `*.md`, `.claude/`, `.gitignore` or the markdownlint config needs no Mac. A push to `main` also needs one whenever the app (`Scripts/lib/app-paths.sh`) differs from the newest release, because Release would publish it |
 | `Portable steps (Linux)` | Linux | `Scripts/check.sh`, expecting exit 3 |
 | `Build, test and smoke (Xcode 27)` | `xcode-27` | `Scripts/check.sh` in full, then one window screenshot uploaded as `screenshot-<run id>` (never gating) |
-| `Process` | Linux | `script/process-check` (requirement IDs, `Validates:` tags and doc links agree) and, on a pull request, `script/pr-check` (the description has every template section; a `fix` PR changes a test) |
-| `CI gate` | Linux | the one check the ruleset requires: every job passed, or macOS was rightly skipped |
+| `Process` | Linux | `script/process-check` (requirement IDs, `Validates:` tags and doc links agree), `script/design-check`, `script/ci-tested-tree-test` and, on a pull request, `script/pr-check` (the description has every template section; a `fix` PR changes a test) |
+| `Refresh the build cache (tested tree)` | `xcode-27` | only on a push to `main` whose tree was already tested: `xcodebuild build-for-testing` (no tests, no smoke) and the cache save the macOS job would have made |
+| `CI gate` | Linux | the one check the ruleset requires: every job passed, or was rightly skipped. When the macOS job passed, it uploads `ci-passed-<tree>` (30 days), the proof `Already tested?` looks for |
 
 CI runs on every pull request (including a description edit, which `script/pr-check` reads), every
-push to `main`, weekly on Tuesdays at 06:23 UTC on `main`, and by hand.
+push to `main`, weekly on Tuesdays at 06:23 UTC on `main`, and by hand. A new push to a pull
+request cancels its running checks; runs on `main` always finish. A description edit, a re-run and
+the push of a pull request merged while up to date test nothing again; a pull request need not be
+up to date with `main`, since the push to `main` tests any merged tree no run has passed.
 
 The macOS job restores Xcode's compilation cache and the Swift packages from `main`'s newest
-run, and only a push to `main` saves them. A failed run uploads `check-logs-<run id>-<attempt>`.
+run, and only a push to `main` saves them (the macOS job, or the cache refresh when that job
+skipped). A failed run uploads `check-logs-<run id>-<attempt>`.
 `Scripts/check.sh` builds the app once: the smoke run and the window screenshot launch that same
 bundle (`SMOKE_APP`), and `xcodebuild test` adds only the test bundle. It prints `build:` and
 `test:` seconds beside its `duration:`, so a run over the five-minute budget says which part grew.
@@ -179,7 +186,7 @@ a deletion gate — when it has one.
    which the executor supplies by `CLAUDE.md` §7's method rather than by asking.
 2. **Take them in the tracking issue's order.** The order encodes real dependencies. After its
    named blockers land, a plan must be implementable and mergeable without bundling another plan.
-3. **Run the gate and read its output.** `Scripts/check.sh`. A plan is not done because its steps
+3. **Read the gate's output.** CI's `Scripts/check.sh` run on the final commit. A plan is not done because its steps
    were performed — it is done when its stated proof is observed passing.
 4. **If the plan is wrong, stop and re-plan.** A plan that does not survive contact with the code
    is a finding. Do not improvise production changes the plan does not authorise, and do not

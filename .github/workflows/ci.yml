@@ -1,9 +1,11 @@
-# The verification of every change (CLAUDE.md, "The loop"). A cloud session has no Xcode, so for a
-# change made there, the macOS job's run of Scripts/check.sh on the pull request's last commit is
-# the gate. A change made on the Mac is verified by its local run; CI repeats it.
+# The verification of every change (CLAUDE.md, "The loop"): the full suite runs here, once, and
+# sessions run only the tests they touched. The macOS job's run of Scripts/check.sh is the build,
+# test and smoke of the tree a pull request would merge.
 #
 # A change confined to documentation skips the macOS job: it could not change what that job builds,
-# and the five-minute budget (CLAUDE.md §2) is better spent elsewhere.
+# and the five-minute budget (CLAUDE.md §2) is better spent elsewhere. A tree that already passed
+# every job (script/ci-tested-tree) skips the slow jobs too: a description edit, a re-run, and the
+# push to main of a pull request merged while up to date (ADR 0030).
 name: CI
 
 on:
@@ -22,11 +24,36 @@ on:
 permissions:
   contents: read
 
+# A new push to a PR supersedes its running checks; main and scheduled runs always finish.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.head_ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Whether this exact tree already passed every job, the macOS one included (the gate's
+  # ci-passed-<tree> artifact). It checks out as the slow jobs do: on a pull request the tree is
+  # GitHub's merge commit, which changes when main moves.
+  tested:
+    name: Already tested?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the gate's ci-passed-<tree> artifacts
+    outputs:
+      tree: ${{ steps.tree.outputs.tree }}
+      tested: ${{ steps.tree.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Was this tree already tested?
+        id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: script/ci-tested-tree "$EVENT_NAME" >> "$GITHUB_OUTPUT"
+
   changes:
     name: Does it need macOS?
     runs-on: ubuntu-24.04
@@ -73,6 +100,8 @@ jobs:
 
   portable:
     name: Portable steps (Linux)
+    needs: tested
+    if: ${{ needs.tested.outputs.tested != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -98,14 +127,16 @@ jobs:
         run: script/process-check
       - name: design-check
         run: script/design-check && script/design-check-test
+      - name: ci-tested-tree
+        run: script/ci-tested-tree-test
       - name: pr-check
         if: github.event_name == 'pull_request'
         run: script/pr-check
 
   macos:
     name: Build, test and smoke (Xcode 27)
-    needs: changes
-    if: needs.changes.outputs.mac == 'true'
+    needs: [changes, tested]
+    if: ${{ needs.changes.outputs.mac == 'true' && needs.tested.outputs.tested != 'true' }}
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -174,21 +205,94 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  # A push to main whose tree a pull request already tested skips the macOS job, so nothing would
+  # save main's compilation cache for the next pull request's build. This compiles the app and its
+  # tests (no test run, no smoke) and saves the cache, as the macOS job does on main. Release does
+  # not read it: Scripts/release.sh builds from scratch.
+  cache:
+    name: Refresh the build cache (tested tree)
+    needs: [changes, tested]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.mac == 'true' && needs.tested.outputs.tested == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select the newest Xcode 27
+        id: xcode
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_27*.app | sort -V | tail -n 1)"
+          sudo xcode-select --switch "$xcode/Contents/Developer"
+          xcodebuild -version
+          echo "build=$(xcodebuild -version | awk '/Build version/ { print $3 }')" >> "$GITHUB_OUTPUT"
+      - name: Restore the build caches
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex
+            .build/check/SourcePackages
+          key: build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ github.sha }}
+          restore-keys: build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-
+      - name: Compile the app and its tests
+        run: |
+          set -euo pipefail
+          source Scripts/lib/build-settings.sh
+          mkdir -p .build
+          started=$(date +%s)
+          xcodebuild build-for-testing \
+            -project "Markdown Editor.xcodeproj" -scheme "Markdown Editor" -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath .build/check \
+            "${verification_build_settings[@]}" > .build/cache-build.log 2>&1 \
+            || { grep -aE "error:" .build/cache-build.log | head -30; exit 1; }
+          echo "build-for-testing: $(( $(date +%s) - started ))s"
+      - name: Save the build caches
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex
+            .build/check/SourcePackages
+          key: build-${{ runner.os }}-${{ steps.xcode.outputs.build }}-${{ github.sha }}
+
+  # The one required status check. The ci-passed-<tree> proof is recorded only when the macOS job
+  # ran and passed on this tree: a documentation-only run skips it, and its tree must not later
+  # let main skip a build that Release would publish.
   gate:
     name: CI gate
-    needs: [changes, portable, process, macos]
+    needs: [tested, changes, portable, process, macos, cache]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - env:
+          TESTED: ${{ needs.tested.result }}
+          ALREADY: ${{ needs.tested.outputs.tested }}
           CHANGES: ${{ needs.changes.result }}
           PORTABLE: ${{ needs.portable.result }}
           PROCESS: ${{ needs.process.result }}
           MACOS: ${{ needs.macos.result }}
+          CACHE: ${{ needs.cache.result }}
           NEEDS_MAC: ${{ needs.changes.outputs.mac }}
         run: |
           set -euo pipefail
-          echo "changes=$CHANGES portable=$PORTABLE process=$PROCESS macos=$MACOS needsMac=$NEEDS_MAC"
-          [[ "$CHANGES" == success && "$PORTABLE" == success && "$PROCESS" == success ]]
-          if [[ "$NEEDS_MAC" == true ]]; then [[ "$MACOS" == success ]]; else [[ "$MACOS" == skipped ]]; fi
+          echo "tested=$TESTED alreadyTested=$ALREADY changes=$CHANGES portable=$PORTABLE process=$PROCESS macos=$MACOS cache=$CACHE needsMac=$NEEDS_MAC"
+          [[ "$TESTED" == success && "$CHANGES" == success && "$PROCESS" == success ]]
+          [[ "$CACHE" == success || "$CACHE" == skipped ]]
+          if [[ "$ALREADY" == true ]]; then
+            [[ "$PORTABLE" == skipped && "$MACOS" == skipped ]]
+          else
+            [[ "$PORTABLE" == success ]]
+            if [[ "$NEEDS_MAC" == true ]]; then [[ "$MACOS" == success ]]; else [[ "$MACOS" == skipped ]]; fi
+          fi
+      # The proof script/ci-tested-tree looks for: this tree passed every job. Tiny, kept 30 days.
+      - name: Record the passed tree
+        if: ${{ needs.macos.result == 'success' && needs.tested.outputs.tree != '' }}
+        run: mkdir -p passed && echo "$GITHUB_RUN_ID" > passed/run
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ needs.macos.result == 'success' && needs.tested.outputs.tree != '' }}
+        with:
+          name: ci-passed-${{ needs.tested.outputs.tree }}
+          path: passed/run
+          retention-days: 30
+          overwrite: true
