@@ -177,7 +177,7 @@ AppKit components directly is fine. Three passive exceptions, and one instrument
 ## Commands
 
 ```bash
-script/verify                 # everything CI checks: process-check, design-check, then Scripts/check.sh
+script/verify                 # everything CI checks, in one command (CI runs its parts; see Increment lifecycle)
 Scripts/check.sh              # the gate: build, test, smoke (PASS 0 / FAILED 1 / INCOMPLETE 3)
 Scripts/check.sh --no-smoke   # build and test only
 xcodebuild test -project "Markdown Editor.xcodeproj" -scheme "Markdown Editor" \
@@ -186,6 +186,7 @@ Scripts/smoke-screenshot.sh   # one window screenshot after a visual change
 npx --yes markdownlint-cli2@0.24.2  # lints CLAUDE.md, README.md and docs/ (check.sh runs it)
 script/process-check          # requirements, Validates tags and doc links agree
 script/design-check           # every source file is governed by exactly one docs/design doc
+script/ci-tested-tree-test    # the tests of CI's tested-tree skip (script/ci-tested-tree)
 script/stage start | pre-merge <PR> | post-merge <PR>
 ```
 
@@ -194,14 +195,16 @@ never to a function (§3).
 
 ### §2 The loop
 
-`Scripts/check.sh` builds, tests and smokes. That is the gate.
+`Scripts/check.sh` builds, tests and smokes. That is the gate, and CI runs it, once per tree.
 
-- **On a Mac with Xcode 27**, it runs everything and ends `check: PASS` (exit 0) or
-  `check: FAILED` (exit 1).
-- **Without Xcode**, it runs the portable steps (release-script tests, verifier fixtures,
-  markdownlint) and ends `check: INCOMPLETE` (exit 3). That is not a pass: the build, the tests and
-  the smoke run are then CI's job `Build, test and smoke (Xcode 27)`, on the pull request's last
-  commit.
+- **In CI**, the job `Build, test and smoke (Xcode 27)` runs it in full and ends `check: PASS`
+  (exit 0) or `check: FAILED` (exit 1); `Portable steps (Linux)` runs the part that needs no
+  Xcode, which ends `check: INCOMPLETE` (exit 3).
+- **In a session**, run only the tests you wrote or touched, red then green, and the seconds-long
+  checks: one suite with `xcodebuild test … -only-testing:` on a Mac, a `Scripts/test-*.sh` or
+  `script/*-test` anywhere, markdownlint, `script/process-check`, `script/design-check`. Never
+  `Scripts/check.sh` or `script/verify` as a pre-push gate; reproduce a CI failure with only the
+  failing test.
 - **Five minutes per commit**, local and CI together, from the moment a commit is ready to the
   moment `CI gate` reports. `check.sh` prints its `duration:`, and CI keeps the compilation cache
   between runs (`Scripts/lib/build-settings.sh`). A run over budget is a defect to fix, not a
@@ -216,8 +219,9 @@ which one a session is in. Details are in `docs/development.md`.
 
 - **Cloud session: the default, and CI is the verification.** `CLAUDE_CODE_REMOTE=true`, an
   Ubuntu VM with no macOS or Xcode, reclaimed when idle.
-  - Edit, run `script/verify` (its portable steps), commit, and push early: an unpushed commit
-    dies with the VM.
+  - Edit, run the touched tests that need no Xcode (a `Scripts/test-*.sh` or `script/*-test`)
+    and the fast lint (markdownlint, `script/process-check`, `script/design-check`), commit, and
+    push early: an unpushed commit dies with the VM. A touched Swift test is CI's to run.
   - GitHub's macOS runner builds, tests and smokes the pushed branch. That run is the change's
     verification; its window screenshot is the run's `screenshot-<run id>` artifact.
   - Read CI with GitHub's tools (runs, jobs, logs, artifacts). The cloud proxy refuses GraphQL,
@@ -225,8 +229,8 @@ which one a session is in. Details are in `docs/development.md`.
 - **Local session: any Mac with Xcode 27, optional.** It may also build, test, run the visual and
   end-to-end checks (`Scripts/smoke-screenshot.sh`, `Scripts/screenshots.sh`) and inspect the
   installed app read-only.
-  - `Scripts/check.sh` runs the full gate natively, so there is no wait for CI before pushing;
-    CI repeats it.
+  - It runs a touched Swift suite natively (`xcodebuild test … -only-testing:`), red then green;
+    the full gate is still CI's, once.
   - Work in a worktree or branch, never on the main checkout's `main`.
   - Never install a build over `/Applications`. The installed app is always one CI published,
     which Sparkle keeps current.
@@ -266,7 +270,10 @@ or procedure that needs a Mac is a defect.
 2. **Ready**: write the Definition of Ready in the PR body: the problem, requirement IDs or
    issue, acceptance criteria, what is out of scope.
 3. **Test first**, then implement with the instrumentation flywheel.
-4. **Verify** with the one verify command; it must be green before pushing.
+4. **Verify in CI, once.** Locally run only the tests you wrote or touched (red, then green) and
+   the seconds-long checks (format, lint). Never run the full suite or `script/verify` locally as
+   a pre-push gate: push, open the PR and let CI run it; do the docs while it runs. Reproduce a CI
+   failure locally with only the failing test.
 5. **Docs** (requirements, architecture, ADRs, lessons, this file) in the same PR.
 6. **Land**: PR, wait for `CI gate`, squash-merge, which releases (see Git, CI and PRs).
 7. **Report**: after the merge, one PR comment with the Definition of Done checklist and the final
@@ -284,14 +291,21 @@ in the PR and its comments.
   never name a branch for the tool that wrote it.
 - Every change lands through a PR whose body fills `.github/pull_request_template.md`. CI checks
   the body, and that a PR titled `fix...` changes a test.
-- A pull request's branch is never replaced: fixes, review changes and catching up with `main` go
-  on as new commits (`git fetch origin main && git merge origin/main`). Never rebase a pushed
-  branch, force-push, or close a pull request to redo it elsewhere.
+- A pull request's branch is never replaced: fixes and review changes go on as new commits, and
+  so does catching up with `main` when a conflict needs it
+  (`git fetch origin main && git merge origin/main`). Never rebase a pushed branch, force-push, or
+  close a pull request to redo it elsewhere.
 - `CI gate` is the one required check: a job that needs every other job. Wait for it
   (`script/stage pre-merge <PR>`), and fix every failure; never bypass it.
-- Squash-merge as soon as `CI gate` is green, without asking: in a cloud session with
+- Squash-merge as soon as `CI gate` is green, without asking, in every session with
   `gh api -X PUT repos/<owner>/<repo>/pulls/<N>/merge -f merge_method=squash -f sha=<head sha>`
-  (`script/stage post-merge <PR>` does this); locally with `gh pr merge --auto --squash`.
+  (`script/stage post-merge <PR>` does this). Never `gh pr merge`: it uses GraphQL, which cloud
+  sessions can't reach. A PR need not be up to date with main: the push to main tests the merged
+  tree again unless it is exactly the tree the PR tested (`script/ci-tested-tree`), and a
+  release ships only a main commit whose `CI gate` passed. A red main is fixed before new work.
+- CI never tests the same tree twice: slow jobs skip when `script/ci-tested-tree` finds the tree
+  already passed (a description edit, a re-run, an up-to-date merge); the weekly run always runs
+  everything. ([ADR 0030](docs/adr/0030-ci-tests-each-tree-once.md))
 - Merging to main releases; nobody tags or publishes by hand.
 - The cloud sessions' GitHub proxy refuses tag pushes, branch deletion and GraphQL: use the REST
   API (`gh api`), and leave branch deletion to GitHub's delete-on-merge and the branch-cleanup
@@ -311,9 +325,11 @@ image, the Sparkle archive and `appcast.xml`. Installed copies update within the
 - Watch the `Release` run until it ends, and report its outcome.
 
 **CI.** `ci.yml` runs on pull requests (including description edits), pushes to `main`, weekly on
-`main`, and by hand. `agent-drive.yml` runs the whole tour weekly and `repeat-smoke.yml` repeats
-the Release smoke launch weekly; neither gates anything, and a red weekly run is fixed first like
-any red CI.
+`main`, and by hand. A new push to a pull request cancels its running checks; runs on `main` always
+finish. A push to `main` whose tree was already tested skips the macOS job and only refreshes the
+compilation cache (`Refresh the build cache (tested tree)`). `agent-drive.yml` runs the whole
+tour weekly and `repeat-smoke.yml` repeats the Release smoke launch weekly; neither gates
+anything, and a red weekly run is fixed first like any red CI.
 
 ## Privacy review
 
@@ -330,9 +346,9 @@ An increment is done when every line holds; the final report marks each ✅ or �
 - [ ] Start stage clean: main CI, the last scheduled run and recent review comments were green or
       fixed first.
 - [ ] Tests first; the regression test's red output before the fix is quoted.
-- [ ] The verify command is green, and CI is green on the final commit. In a cloud session that
-      is CI's `Build, test and smoke (Xcode 27)` job on the final commit, quoted, plus the local
-      `INCOMPLETE` line; never call a change verified on `INCOMPLETE` alone.
+- [ ] The new and changed tests ran red, then green, locally; `CI gate` is green on the final
+      commit, with CI's `Build, test and smoke (Xcode 27)` job passed on that tree (in that run
+      or the earlier run `Already tested?` names) unless the diff is documentation only, quoted.
 - [ ] Traceability and doc checks (`script/process-check`, `script/pr-check`) are green.
 - [ ] Docs and CLAUDE.md are updated in the same PR.
 - [ ] Instrumentation reviewed on touched paths: what was added, what removed, or why it is

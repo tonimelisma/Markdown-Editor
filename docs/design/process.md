@@ -10,8 +10,13 @@ in a cloud session, on a Mac and in CI. The app's build, test and release toolin
 ## The scripts
 
 - `script/verify`: everything CI checks, in one command: `script/process-check`,
-  `script/design-check`, `script/design-check-test`, then the gate `Scripts/check.sh`. Off a Mac
-  the gate exits 3 (INCOMPLETE), which is not a pass.
+  `script/design-check`, `script/design-check-test`, `script/ci-tested-tree-test`, then the gate
+  `Scripts/check.sh`. Off a Mac the gate exits 3 (INCOMPLETE), which is not a pass. CI runs its
+  parts as jobs; a session does not run it before pushing (CLAUDE.md §2).
+- `script/ci-tested-tree` (tested by `script/ci-tested-tree-test` with a stand-in `gh`): CI's
+  `Already tested?` job. It prints the checkout's tree and whether an unexpired `ci-passed-<tree>`
+  artifact from this repository proves that tree passed; scheduled and manual runs always say no
+  ([ADR 0030](../adr/0030-ci-tests-each-tree-once.md)).
 - `script/process-check` (settings in `script/process-check.conf`): every `Validates: REQ-###`
   tag names a requirement declared once, every requirement is `[verified]` with a test or
   `unverified:` with a reason, and every doc link and backticked repository path resolves.
@@ -29,7 +34,7 @@ in a cloud session, on a Mac and in CI. The app's build, test and release toolin
 
 ## Rules
 
-- `process-check`, `pr-check`, `stage` and `branch-cleanup` come from the shared process kit, and
+- `process-check`, `pr-check`, `stage`, `branch-cleanup` and `ci-tested-tree` come from the shared process kit, and
   `design-check` from the same pattern in other repositories; a fix that applies to every
   repository is made in the kit too.
 - A new top-level file under `script/` is governed here by the `script` entry; nothing else may
